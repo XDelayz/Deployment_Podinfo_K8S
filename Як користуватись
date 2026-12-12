@@ -25,11 +25,31 @@ nano service.yaml # код беремо з поточного репозитор
 Запускаємо: kubectl apply -f service.yaml
 Перевірка: kubectl get svc -n podinfo
 
-Створення Ingress
-nano ingress.yaml # код беремо з поточного репозиторію
+Додаємо офіційний Helm-репозиторій Traefik
 
-Запускаємо: kubectl apply -f ingress.yaml
-Перевірка: kubectl get ingress -n podinfo
+helm repo add traefik https://traefik.github.io/charts
+helm repo update
 
-На рівні віртуалізації має бути відкриті 2 порти 443 та 80 і після цього доступ буде зовні по https://zoltraak.pp.ua
-Але без ссл сертифікату.
+helm upgrade --install traefik traefik/traefik \
+  --namespace traefik \
+  --create-namespace \
+  --set service.spec.type=NodePort \
+  --set ports.web.nodePort=30080 \
+  --set ports.websecure.nodePort=30443 \
+  --set ingressClass.enabled=true \
+  --set ingressClass.isDefaultClass=false \
+  --set ingressClass.name=traefik \
+  --set providers.kubernetesIngress.enabled=true \
+  --set providers.kubernetesCRD.enabled=true \
+  --wait
+
+
+перевірки після встановлення
+  kubectl get pods -n traefik -o wide
+  kubectl get svc -n traefik
+  kubectl get ingressclass
+
+покаже порти які треба відкрити в розділі нат з внутрішніх на зовнішні 
+kubectl get svc -n traefik
+NAME      TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
+traefik   NodePort   10.106.147.90   <none>        80:30080/TCP,443:30443/TCP   30s
